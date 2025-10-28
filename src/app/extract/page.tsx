@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { FileArchive, Download, Loader2, ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { FileUpload } from '@/components/file-upload/file-upload';
@@ -14,7 +14,7 @@ export default function ExtractPage() {
   const [status, setStatus] = useState<ExtractStatus>('idle');
   const [error, setError] = useState<string | null>(null);
 
-  const handleFilesSelected = useCallback(async (selectedFiles: File[]) => {
+  const handleFilesSelected = useCallback((selectedFiles: File[]) => {
     console.log('Handling selected files:', selectedFiles);
     setFiles(selectedFiles);
     setError(null);
@@ -22,95 +22,72 @@ export default function ExtractPage() {
     if (selectedFiles.length === 0) {
       setExtractedFiles([]);
       setStatus('idle');
-      return;
-    }
-    
-    setStatus('extracting');
-
-    try {
-      const formData = new FormData();
-      selectedFiles.forEach((file) => {
-        formData.append('files', file);
-        console.log(`Added file to form data: ${file.name} (${file.size} bytes, ${file.type})`);
-      });
-
-      console.log('Sending extraction request...');
-      const response = await fetch('/api/extract', {
-        method: 'POST',
-        body: formData,
-      });
-
-      console.log('Response status:', response.status);
-      const responseData = await response.json().catch(() => ({}));
-      console.log('Response data:', responseData);
-
-      if (!response.ok) {
-        throw new Error(responseData.error || 'Failed to extract files');
-      }
-
-      if (responseData.success && responseData.results) {
-        const failedExtractions = responseData.results.filter((r: any) => !r.success);
-        if (failedExtractions.length > 0) {
-          const errorMessages = failedExtractions
-            .map((f: any) => `Failed to extract ${f.originalName}: ${f.error}`)
-            .join('\n');
-          throw new Error(errorMessages);
-        }
-
-        const allExtractedFiles = responseData.results.flatMap((r: any) => 
-          r.success ? r.files : []
-        );
-        
-        console.log(`Successfully extracted ${allExtractedFiles.length} files`);
-        setExtractedFiles(allExtractedFiles);
-        setStatus('success');
-      } else {
-        throw new Error(responseData.error || 'No extraction results found');
-      }
-    } catch (err) {
-      console.error('Extraction error:', err);
-      setStatus('error');
-      setError(err instanceof Error ? err.message : 'An unknown error occurred');
+    } else {
+      setStatus('extracting');
     }
   }, []);
 
-  const handleExtract = async () => {
+  // Handle file extraction in a separate effect
+  useEffect(() => {
+    if (files.length === 0 || status !== 'extracting') return;
+
+    const extractFiles = async () => {
+      try {
+        const formData = new FormData();
+        files.forEach((file) => {
+          formData.append('files', file);
+          console.log(`Added file to form data: ${file.name} (${file.size} bytes, ${file.type})`);
+        });
+
+        console.log('Sending extraction request...');
+        const response = await fetch('/api/extract', {
+          method: 'POST',
+          body: formData,
+        });
+
+        console.log('Response status:', response.status);
+        const responseData = await response.json().catch(() => ({}));
+        console.log('Response data:', responseData);
+
+        if (!response.ok) {
+          throw new Error(responseData.error || 'Failed to extract files');
+        }
+
+        if (responseData.success && responseData.results) {
+          const failedExtractions = responseData.results.filter((r: any) => !r.success);
+          if (failedExtractions.length > 0) {
+            const errorMessages = failedExtractions
+              .map((f: any) => `Failed to extract ${f.originalName}: ${f.error}`)
+              .join('\n');
+            throw new Error(errorMessages);
+          }
+
+          const allExtractedFiles = responseData.results.flatMap((r: any) => 
+            r.success ? r.files : []
+          );
+          
+          console.log(`Successfully extracted ${allExtractedFiles.length} files`);
+          setExtractedFiles(allExtractedFiles);
+          setStatus('success');
+        } else {
+          throw new Error(responseData.error || 'No extraction results found');
+        }
+      } catch (err) {
+        console.error('Extraction error:', err);
+        setStatus('error');
+        setError(err instanceof Error ? err.message : 'An unknown error occurred');
+      }
+    };
+
+    extractFiles();
+  }, [files, status]);
+
+  const handleExtract = () => {
     if (files.length === 0) {
       setError('Please select at least one file to extract');
       return;
     }
-
     setStatus('extracting');
-    setError(null);
-    setExtractedFiles([]);
-
-    try {
-      const formData = new FormData();
-      files.forEach((file) => {
-        formData.append('files', file);
-      });
-
-      const response = await fetch('/api/extract', {
-        method: 'POST',
-        body: formData,
-      });
-
-      if (!response.ok) {
-        const error = await response.json().catch(() => ({}));
-        throw new Error(error.message || 'Failed to extract files');
-      }
-
-      const result = await response.json();
-      if (result.success && result.files) {
-        setExtractedFiles(result.files);
-        setStatus('success');
-      } else {
-        throw new Error(result.error || 'Failed to extract files');
-      }
-    } catch (err) {
-      setStatus('error');
-      setError(err instanceof Error ? err.message : 'An unknown error occurred');
-    }
   };
 
   const handleDownload = async (file: FileEntry) => {
