@@ -22,19 +22,23 @@ export function FileUpload({ onFilesSelected, isProcessing, className }: FileUpl
   const [files, setFiles] = useState<FileWithPreview[]>([]);
 
   const onDrop = useCallback(async (acceptedFiles: File[]) => {
-    // Only accept ZIP files for now
-    const zipFiles = acceptedFiles.filter(file => 
+    // Accept ZIP, RAR, and 7z files
+    const validFiles = acceptedFiles.filter(file => 
       file.type === 'application/zip' || 
       file.type === 'application/x-zip-compressed' ||
-      file.name.toLowerCase().endsWith('.zip')
+      file.type === 'application/x-rar-compressed' ||
+      file.type === 'application/x-7z-compressed' ||
+      file.name.toLowerCase().endsWith('.zip') ||
+      file.name.toLowerCase().endsWith('.rar') ||
+      file.name.toLowerCase().endsWith('.7z')
     );
 
-    if (zipFiles.length === 0) {
-      alert('Please upload a valid ZIP file');
+    if (validFiles.length === 0) {
+      alert('Please upload a valid archive file (ZIP, RAR, or 7Z)');
       return;
     }
 
-    const filesWithPreview = zipFiles.map(file => {
+    const filesWithPreview = validFiles.map(file => {
       return Object.assign(file, {
         preview: URL.createObjectURL(file),
         status: 'uploading' as const,
@@ -42,7 +46,7 @@ export function FileUpload({ onFilesSelected, isProcessing, className }: FileUpl
     });
     
     setFiles(filesWithPreview);
-    onFilesSelected(zipFiles);
+    onFilesSelected(validFiles);
   }, [onFilesSelected]);
 
   const removeFile = (index: number) => {
