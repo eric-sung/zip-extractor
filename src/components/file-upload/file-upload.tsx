@@ -56,6 +56,7 @@ export function FileUpload({ onFilesSelected, isProcessing, className }: FileUpl
   };
 
   const onDrop = useCallback(async (acceptedFiles: File[]) => {
+    console.log('Accepted files:', acceptedFiles);
     // Accept ZIP, RAR, and 7z files
     const validFiles = acceptedFiles.filter(file => 
       file.type === 'application/zip' || 
@@ -103,7 +104,7 @@ export function FileUpload({ onFilesSelected, isProcessing, className }: FileUpl
       'application/x-rar-compressed': ['.rar'],
       'application/x-7z-compressed': ['.7z'],
     },
-    maxFiles: 5,
+    maxFiles: 20,
     disabled: isProcessing,
   });
 
