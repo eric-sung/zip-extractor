@@ -1,0 +1,38 @@
+# LLMS (Large Language Models) Instructions for Web Crawlers
+
+# Allow all crawlers to access all parts of the site
+User-agent: *
+Allow: /
+
+# Sitemap location
+Sitemap: https://yourdomain.com/sitemap.xml
+
+# Crawl-delay: 10  # Uncomment and adjust if you want to limit crawl rate
+
+# Disallow access to admin and API routes
+Disallow: /admin/
+Disallow: /api/
+
+# Allow access to static assets
+Allow: /css/
+Allow: /js/
+Allow: /images/
+
+# Block access to specific file types
+Disallow: /*.json$
+Disallow: /*.xml$
+
+# Block access to search results and query parameters
+Disallow: /*?*
+Disallow: /*&*
+
+# Block access to specific paths
+Disallow: /private/
+Disallow: /temp/
+
+# Additional instructions for specific bots (optional)
+# User-agent: Googlebot
+# Allow: /special-directory/
+
+# User-agent: Bingbot
+# Crawl-delay: 5
