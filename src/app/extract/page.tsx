@@ -117,34 +117,22 @@ export default function ExtractPage() {
 
   return (
     <div className="min-h-screen bg-background font-sans antialiased">
-      <main className="container mx-auto px-4 py-8 md:py-12">
-        <div className="mx-auto max-w-4xl">
-          <div className="mb-8">
-            <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
+      <main className="container mx-auto px-4 py-6 md:py-8">
+        <div className="mx-auto max-w-6xl">
+          <div className="mb-6">
+            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
               Extract Archive Files
             </h1>
-            <p className="mt-2 text-muted-foreground">
-              Upload and extract files from ZIP, RAR, and 7Z archives
-            </p>
           </div>
 
-          <div className="space-y-8">
-            <div className="rounded-lg border bg-card p-6 shadow-sm">
-              <div className="mb-4 flex items-center justify-between">
-                <div>
-                  <h2 className="text-xl font-semibold">Upload Archive</h2>
-                  <p className="text-sm text-muted-foreground">
-                    Select or drop your archive files here
-                  </p>
-                </div>
-              </div>
-
+          <div className="space-y-6">
+            <div className="rounded-lg border bg-card p-4 shadow-sm">
               <FileUpload
                 onFilesSelected={handleFilesSelected}
                 isProcessing={status === 'extracting'}
               />
               {status === 'extracting' && (
-                <div className="mt-4 text-center text-sm text-muted-foreground">
+                <div className="mt-2 text-center text-sm text-muted-foreground">
                   <Loader2 className="h-4 w-4 animate-spin inline-block mr-2" />
                   Extracting files...
                 </div>
@@ -157,18 +145,16 @@ export default function ExtractPage() {
               )}
             </div>
 
-            {status !== 'idle' && (
-              <div className="rounded-lg border bg-card p-6 shadow-sm">
-                <h2 className="mb-4 text-xl font-semibold">
-                  Extracted Files
-                </h2>
-                <FileList 
-                  files={extractedFiles} 
-                  onDownload={handleDownload}
-                  isExtracting={status === 'extracting'}
-                />
-              </div>
-            )}
+            <div className="rounded-lg border bg-card p-4 shadow-sm">
+              <h2 className="text-lg font-semibold mb-3">
+                {extractedFiles.length > 0 ? 'Extracted Files' : 'No Files Extracted'}
+              </h2>
+              <FileList 
+                files={extractedFiles} 
+                onDownload={handleDownload}
+                isExtracting={status === 'extracting'}
+              />
+            </div>
           </div>
         </div>
       </main>
