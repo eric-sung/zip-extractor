@@ -1,18 +1,30 @@
-declare module 'unrar.js' {
-  interface FileEntry {
+declare module 'node-unrar-js' {
+  interface FileHeader {
     name: string;
-    isDirectory: boolean;
-    size: number;
-    time: number;
-    extraction: Uint8Array;
+    flags: {
+      encrypted: boolean;
+      directory: boolean;
+      [key: string]: boolean;
+    };
+    packSize: number;
+    unpSize: number;
+    hostOS: string;
+    fileCRC: string;
+    fileTime: string;
+    extract: () => Uint8Array;
   }
 
   interface Extractor {
-    extract(options: {
-      files?: (entry: { name: string; isDirectory: boolean }) => boolean;
-    }): { files: FileEntry[] };
+    extract({ files }: { files: string[] }): { files: FileHeader[] };
+    getFileList(): FileHeader[];
+    getFileData(): ArrayBuffer;
   }
 
-  export function createExtractorFromData(data: ArrayBuffer | Uint8Array): Promise<Extractor>;
-  export function createExtractorFromFile(file: string): Promise<Extractor>;
+  interface ExtractorFromDataOptions {
+    wasmBinary?: ArrayBuffer;
+    data: ArrayBuffer | Uint8Array;
+  }
+
+  export function createExtractorFromData(options: ExtractorFromDataOptions): Promise<Extractor>;
+  export function createExtractorFromFile(options: { wasmBinary?: ArrayBuffer; filepath: string }): Promise<Extractor>;
 }

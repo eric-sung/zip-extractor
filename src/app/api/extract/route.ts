@@ -238,19 +238,10 @@ async function extract7z(buffer: Buffer): Promise<any[]> {
   }
 }
 
-// RAR extraction using unrar.js
-// Type definition for unrar.js
-interface UnrarModule {
-  unrarSync: (archivePath: string, options: { onProgress: (data: any) => void }) => Array<{
-    filename: string;
-    fileData: Uint8Array;
-  }>;
-  unrar: (archivePath: string, outputDir: string, options: any, callback: (err: Error | null, files?: any[]) => void) => void;
-}
-
+// RAR extraction using node-unrar-js@2.0.0
 async function extractRar(buffer: Buffer): Promise<any[]> {
-  console.log('Starting RAR extraction...');
-  const unrar = (await import('unrar.js')).default as unknown as UnrarModule;
+  console.log('Starting RAR extraction with node-unrar-js@2.0.0...');
+  const nodeUnrar = await import('node-unrar-js');
   const fs = await import('fs/promises');
   const os = await import('os');
   const path = await import('path');
@@ -269,39 +260,49 @@ async function extractRar(buffer: Buffer): Promise<any[]> {
     await fs.writeFile(tempFile, buffer);
     console.log('Temporary RAR file saved');
 
-    // Extract files synchronously
+    // Extract files
     console.log('Starting RAR extraction...');
-    const extractedFiles = unrar.unrarSync(tempFile, {
-      onProgress: (data: any) => {
-        const percent = Math.round((data.currentBytesUnarchived / data.totalUncompressedBytesInArchive) * 100);
-        console.log(`Extraction progress: ${percent}%`);
-      }
-    });
-
-    const files: any[] = [];
     
+    // Load the WebAssembly module
+    const wasmBinary = await (await fetch('https://unpkg.com/node-unrar-js@2.0.0/esm/js/unrar.wasm')).arrayBuffer();
+    
+    // Convert buffer to Uint8Array and pass it with the wasm binary
+    const uint8Array = new Uint8Array(buffer);
+    const extractor = await nodeUnrar.createExtractorFromData({
+      data: uint8Array,
+      wasmBinary: wasmBinary
+    });
+    
+    const files: any[] = [];
+    const { files: extractedFiles } = extractor.extract({ files: ['*'] });
+    console.log('Extracted files:', extractedFiles);
     // Process extracted files
     for (const file of extractedFiles) {
-      const filePath = path.join(tempDir, file.filename);
+      // if (!file.extract) continue;
+      
+      const filePath = path.join(tempDir, file.name);
       const dirPath = path.dirname(filePath);
       
       // Create directory if it doesn't exist
       await fs.mkdir(dirPath, { recursive: true });
       
       // Write file content
-      await fs.writeFile(filePath, Buffer.from(file.fileData));
+      const fileData = file.extract();
+      await fs.writeFile(filePath, Buffer.from(fileData));
       
       // Get file stats
       const stats = await fs.stat(filePath);
       
       files.push({
-        name: path.basename(file.filename),
+        name: path.basename(file.name),
         path: filePath,
         size: stats.size,
         type: 'file',
-        mime: getMimeType(file.filename) || 'application/octet-stream',
-        isText: isTextFile(file.filename)
+        mime: getMimeType(file.name) || 'application/octet-stream',
+        isText: isTextFile(file.name)
       });
+      
+      console.log(`Extracted: ${file.name}`);
     }
     
     console.log(`Extracted ${files.length} files from RAR archive`);
