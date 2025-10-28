@@ -176,154 +176,6 @@ async function extractZip(buffer: Buffer): Promise<any[]> {
 }
 
 // 7z extraction using node-7z
-
-// RAR extraction using unrar.js
-async function extract7z(buffer: Buffer): Promise<any[]> {
-  const files: any[] = [];
-  const tmp = await import('node:fs/promises');
-  const os = await import('node:os');
-  const path = await import('node:path');
-  const fs = await import('fs');
-  
-  // Create a temporary directory for extraction
-  const tempDir = path.join(os.tmpdir(), `extract-7z-${uuidv4()}`);
-  await tmp.mkdir(tempDir, { recursive: true });
-  
-  try {
-    // Save buffer to a temporary file
-    const tempFile = path.join(tempDir, 'archive.7z');
-    await tmp.writeFile(tempFile, buffer);
-    
-    // Extract using node-7z
-    const extractStream = Seven.extractFull(tempFile, tempDir);
-    
-    // Wait for extraction to complete
-    await new Promise((resolve, reject) => {
-      extractStream.on('end', resolve);
-      extractStream.on('error', reject);
-    });
-    
-    // Read all extracted files
-    const readFiles = await tmp.readdir(tempDir, { recursive: true });
-    
-    for (const file of readFiles) {
-      const filePath = path.join(tempDir, file);
-      const stats = await tmp.stat(filePath);
-      
-      if (stats.isFile()) {
-        const fileData = await tmp.readFile(filePath);
-        
-        files.push({
-          name: file,
-          data: fileData,
-          size: fileData.length,
-          mimeType: getMimeType(file) || 'application/octet-stream',
-          isText: isTextFile(file)
-        });
-      }
-    }
-    
-    return files;
-  } catch (error) {
-    console.error('7z extraction error:', error);
-    throw new Error(`Failed to extract 7z archive: ${error instanceof Error ? error.message : 'Unknown error'}`);
-  } finally {
-    // Clean up temporary directory
-    try {
-      await tmp.rm(tempDir, { recursive: true, force: true });
-    } catch (cleanupError) {
-      console.error('Error cleaning up temporary directory:', cleanupError);
-    }
-  }
-}
-
-async function extractRar(buffer: Buffer): Promise<any[]> {
-  console.log('Starting RAR extraction...');
-  const unrar = await import('@mh-cbon/decompress-unrar');
-  const tmp = await import('node:fs/promises');
-  const os = await import('node:os');
-  const path = await import('node:path');
-  const { v4: uuidv4 } = await import('uuid');
-  const fs = await import('fs');
-
-  // Create a temporary directory for extraction
-  const tempDir = path.join(os.tmpdir(), `extract-rar-${uuidv4()}`);
-  console.log(`Created temporary directory: ${tempDir}`);
-  
-  try {
-    await tmp.mkdir(tempDir, { recursive: true });
-    console.log('Temporary directory created successfully');
-
-    // Save buffer to a temporary file
-    const tempFile = path.join(tempDir, 'archive.rar');
-    console.log(`Saving buffer to temporary file: ${tempFile}`);
-    await tmp.writeFile(tempFile, buffer);
-    console.log('Temporary file saved successfully');
-
-    try {
-      console.log('Extracting RAR contents...');
-      
-      // Extract RAR using decompress-unrar
-      await unrar.default(tempFile, tempDir);
-      
-      console.log('RAR extraction completed, reading extracted files...');
-      
-      // Read all extracted files
-      const files: any[] = [];
-      
-      // Recursively read all files in the extraction directory
-      const readFilesRecursively = async (dir: string, baseDir: string = '') => {
-        const entries = await tmp.readdir(dir, { withFileTypes: true });
-        
-        for (const entry of entries) {
-          const fullPath = path.join(dir, entry.name);
-          const relativePath = path.join(baseDir, entry.name);
-          
-          if (entry.isDirectory()) {
-            await readFilesRecursively(fullPath, relativePath);
-          } else {
-            try {
-              const fileData = await tmp.readFile(fullPath);
-              const fileName = path.basename(relativePath);
-              const isText = isTextFile(fileName);
-              const stats = await tmp.stat(fullPath);
-              
-              files.push({
-                name: fileName,
-                path: relativePath.replace(/\\/g, '/'),
-                size: stats.size,
-                content: isText ? fileData.toString('utf-8') : fileData.toString('base64'),
-                isBase64: !isText,
-                mimeType: getMimeType(fileName),
-                lastModified: stats.mtime
-              });
-            } catch (error) {
-              console.error(`Error processing file ${relativePath}:`, error);
-            }
-          }
-        }
-      };
-      
-      await readFilesRecursively(tempDir);
-      
-      console.log(`Successfully extracted ${files.length} files from RAR archive`);
-      return files;
-    } catch (error) {
-      console.error('Error during RAR extraction:', error);
-      throw new Error(`Failed to extract RAR: ${error instanceof Error ? error.message : 'Unknown error'}`);
-    }
-  } finally {
-    // Clean up temporary files
-    try {
-      console.log('Cleaning up temporary files...');
-      await tmp.rm(tempDir, { recursive: true, force: true });
-      console.log('Temporary files cleaned up');
-    } catch (error) {
-      console.error('Error cleaning up temporary files:', error);
-    }
-  }
-
-// 7z extraction using node-7z
 async function extract7z(buffer: Buffer): Promise<any[]> {
   console.log('Starting 7z extraction...');
   const { extractFull } = await import('node-7z');
@@ -333,7 +185,7 @@ async function extract7z(buffer: Buffer): Promise<any[]> {
   const { v4: uuidv4 } = await import('uuid');
 
   // Create a temporary directory for extraction
-  const tempDir = path.join(os.tmpdir(), `extract-${uuidv4()}`);
+  const tempDir = path.join(os.tmpdir(), `extract-7z-${uuidv4()}`);
   console.log(`Created temporary directory: ${tempDir}`);
   
   try {
@@ -346,48 +198,122 @@ async function extract7z(buffer: Buffer): Promise<any[]> {
     await tmp.writeFile(tempFile, buffer);
     console.log('Temporary file saved successfully');
 
-    try {
-      console.log('Starting 7z extraction process...');
-      const extraction = extractFull(tempFile, tempDir);
-      
-      // Add event listeners for progress and errors
-      extraction.on('progress', (progress) => {
-        console.log('Extraction progress:', progress);
-      });
-      
+    console.log('Starting 7z extraction process...');
+    const extraction = extractFull(tempFile, tempDir);
+    
+    // Add event listeners for progress and errors
+    extraction.on('progress', (progress) => {
+      console.log('Extraction progress:', progress);
+    });
+    
+    // Wait for extraction to complete
+    await new Promise<void>((resolve, reject) => {
+      extraction.on('end', () => resolve());
       extraction.on('error', (err) => {
         console.error('Extraction error:', err);
+        reject(err);
       });
-      
-      // Wait for extraction to complete
-      await extraction;
-      console.log('7z extraction completed successfully');
-      
-      // Read all extracted files
-      const files: any[] = [];
-      await processDirectory(tempDir, tempDir, files);
-      
-      console.log(`Found ${files.length} files after extraction`);
-      return files;
-    } catch (error) {
-      console.error('Error during 7z extraction:', error);
-      // List directory contents for debugging
-      try {
-        const entries = await tmp.readdir(tempDir);
-        console.log('Directory contents after extraction error:', entries);
-      } catch (readError) {
-        console.error('Could not read temp directory:', readError);
-      }
-      throw error;
-    }
+    });
+    
+    console.log('7z extraction completed successfully');
+    
+    // Read all extracted files
+    const files: any[] = [];
+    await processDirectory(tempDir, tempDir, files);
+    
+    console.log(`Found ${files.length} files after extraction`);
+    return files;
   } catch (error) {
-    console.error('Error in 7z extraction process:', error);
-    throw error;
+    console.error('7z extraction error:', error);
+    throw new Error(`Failed to extract 7z archive: ${error instanceof Error ? error.message : 'Unknown error'}`);
   } finally {
-    // Clean up temporary files
+    // Clean up temporary directory
     try {
       console.log('Cleaning up temporary files...');
       await tmp.rm(tempDir, { recursive: true, force: true });
+      console.log('Temporary files cleaned up');
+    } catch (error) {
+      console.error('Error cleaning up temporary files:', error);
+    }
+  }
+}
+
+// RAR extraction using unrar.js
+// Type definition for unrar.js
+interface UnrarModule {
+  unrarSync: (archivePath: string, options: { onProgress: (data: any) => void }) => Array<{
+    filename: string;
+    fileData: Uint8Array;
+  }>;
+  unrar: (archivePath: string, outputDir: string, options: any, callback: (err: Error | null, files?: any[]) => void) => void;
+}
+
+async function extractRar(buffer: Buffer): Promise<any[]> {
+  console.log('Starting RAR extraction...');
+  const unrar = (await import('unrar.js')).default as unknown as UnrarModule;
+  const fs = await import('fs/promises');
+  const os = await import('os');
+  const path = await import('path');
+  const { v4: uuidv4 } = await import('uuid');
+
+  // Create a temporary directory for extraction
+  const tempDir = path.join(os.tmpdir(), `extract-rar-${uuidv4()}`);
+  console.log(`Created temporary directory: ${tempDir}`);
+  
+  try {
+    await fs.mkdir(tempDir, { recursive: true });
+    console.log('Temporary directory created successfully');
+
+    // Save buffer to a temporary file
+    const tempFile = path.join(tempDir, 'archive.rar');
+    await fs.writeFile(tempFile, buffer);
+    console.log('Temporary RAR file saved');
+
+    // Extract files synchronously
+    console.log('Starting RAR extraction...');
+    const extractedFiles = unrar.unrarSync(tempFile, {
+      onProgress: (data: any) => {
+        const percent = Math.round((data.currentBytesUnarchived / data.totalUncompressedBytesInArchive) * 100);
+        console.log(`Extraction progress: ${percent}%`);
+      }
+    });
+
+    const files: any[] = [];
+    
+    // Process extracted files
+    for (const file of extractedFiles) {
+      const filePath = path.join(tempDir, file.filename);
+      const dirPath = path.dirname(filePath);
+      
+      // Create directory if it doesn't exist
+      await fs.mkdir(dirPath, { recursive: true });
+      
+      // Write file content
+      await fs.writeFile(filePath, Buffer.from(file.fileData));
+      
+      // Get file stats
+      const stats = await fs.stat(filePath);
+      
+      files.push({
+        name: path.basename(file.filename),
+        path: filePath,
+        size: stats.size,
+        type: 'file',
+        mime: getMimeType(file.filename) || 'application/octet-stream',
+        isText: isTextFile(file.filename)
+      });
+    }
+    
+    console.log(`Extracted ${files.length} files from RAR archive`);
+    return files;
+  } catch (error) {
+    console.error('Error extracting RAR:', error);
+    throw new Error(`Failed to extract RAR: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  } finally {
+    // Clean up temporary directory
+    try {
+      console.log('Cleaning up temporary files...');
+      await fs.rm(tempDir, { recursive: true, force: true });
       console.log('Temporary files cleaned up');
     } catch (error) {
       console.error('Error cleaning up temporary files:', error);
@@ -435,8 +361,6 @@ async function processDirectory(basePath: string, currentPath: string, files: an
       }
     }
   }
-}
-
 }
 
 function isTextFile(filename: string): boolean {
