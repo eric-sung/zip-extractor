@@ -15,12 +15,16 @@ export default function ExtractPage() {
   const [error, setError] = useState<string | null>(null);
 
   const handleFilesSelected = useCallback(async (selectedFiles: File[]) => {
-    if (selectedFiles.length === 0) return;
-    
     console.log('Handling selected files:', selectedFiles);
     setFiles(selectedFiles);
     setError(null);
-    setExtractedFiles([]);
+    
+    if (selectedFiles.length === 0) {
+      setExtractedFiles([]);
+      setStatus('idle');
+      return;
+    }
+    
     setStatus('extracting');
 
     try {
@@ -138,13 +142,6 @@ export default function ExtractPage() {
     <div className="min-h-screen bg-background font-sans antialiased">
       <main className="container mx-auto px-4 py-8 md:py-12">
         <div className="mx-auto max-w-4xl">
-          <div className="mb-6">
-            <Link href="/" className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground transition-colors">
-              <ArrowLeft className="h-4 w-4 mr-1" />
-              Back to Home
-            </Link>
-          </div>
-          
           <div className="mb-8">
             <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
               Extract Archive Files
@@ -163,25 +160,6 @@ export default function ExtractPage() {
                     Select or drop your archive files here
                   </p>
                 </div>
-                {files.length > 0 && (
-                  <Button
-                    onClick={handleExtract}
-                    disabled={status === 'extracting'}
-                    className="gap-2"
-                  >
-                    {status === 'extracting' ? (
-                      <>
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                        Extracting...
-                      </>
-                    ) : (
-                      <>
-                        <FileArchive className="h-4 w-4" />
-                        Extract Files
-                      </>
-                    )}
-                  </Button>
-                )}
               </div>
 
               <FileUpload

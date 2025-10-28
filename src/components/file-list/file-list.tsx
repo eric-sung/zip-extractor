@@ -57,7 +57,7 @@ export function FileList({ files, isExtracting, onDownload, className }: FileLis
   return (
     <div className={cn('w-full', className)}>
       <div className="flex items-center justify-between mb-4">
-        <h3 className="text-lg font-semibold">Extracted Files</h3>
+        <h3 className="text-lg font-semibold"></h3>
         <div className="flex items-center gap-2">
           <div className="text-sm text-muted-foreground mr-4">
             {files.length} {files.length === 1 ? 'file' : 'files'}
