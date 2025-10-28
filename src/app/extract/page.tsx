@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useMemo } from 'react';
+import Head from 'next/head';
 import { FileArchive, Download, Loader2, ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { FileUpload } from '@/components/file-upload/file-upload';
@@ -119,8 +120,44 @@ export default function ExtractPage() {
     }
   };
 
+  // Generate JSON-LD structured data
+  const pageSchema = useMemo(() => ({
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    'name': 'Online Archive Extractor',
+    'description': 'Extract files from ZIP, RAR, and 7Z archives online for free. No installation required.',
+    'applicationCategory': 'UtilityApplication',
+    'operatingSystem': 'Web Browser',
+    'offers': {
+      '@type': 'Offer',
+      'price': '0',
+      'priceCurrency': 'USD'
+    },
+    'creator': {
+      '@type': 'Organization',
+      'name': 'Zip Extractor',
+      'url': 'https://your-website.com'
+    },
+    'potentialAction': {
+      '@type': 'ExtractAction',
+      'target': 'https://your-website.com/api/extract',
+      'expectsAcceptanceOf': {
+        '@type': 'DigitalDocumentPermission',
+        'permissionType': 'extract'
+      }
+    }
+  }), []);
+
   return (
     <div className="min-h-screen bg-background font-sans antialiased">
+      <Head>
+        <title>Extract Archive Files | Online ZIP, RAR, 7Z Extractor</title>
+        <meta name="description" content="Extract files from ZIP, RAR, and 7Z archives online for free. No installation required." />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(pageSchema) }}
+        />
+      </Head>
       <main className="container mx-auto px-4 py-6 md:py-8">
         <div className="mx-auto max-w-6xl">
           <div className="mb-6">
