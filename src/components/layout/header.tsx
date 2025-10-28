@@ -25,6 +25,7 @@ export function Header() {
         <nav className="hidden md:flex items-center space-x-8">
           {[
             { name: 'Home', href: '/' },
+            { name: 'Extract', href: '/extract', highlight: true },
             { name: 'Features', href: '/features' },
             { name: 'How it works', href: '/how-it-works' },
             { name: 'About', href: '/about' },
@@ -37,10 +38,16 @@ export function Header() {
             >
               <Link
                 href={item.href}
-                className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors relative group"
+                className={`text-sm font-medium transition-colors relative group ${
+                  item.highlight 
+                    ? 'text-primary bg-primary/10 px-3 py-1.5 rounded-md hover:bg-primary/20' 
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
               >
                 {item.name}
-                <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-primary transition-all group-hover:w-full" />
+                {!item.highlight && (
+                  <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-primary transition-all group-hover:w-full" />
+                )}
               </Link>
             </motion.div>
           ))}
