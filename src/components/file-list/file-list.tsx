@@ -22,10 +22,29 @@ export function FileList({ files, isExtracting, onDownload, className }: FileLis
   
   if (files.length === 0) return null;
   
-  // Check if file is an image
-  const isImageFile = (fileName: string) => {
-    const ext = fileName.split('.').pop()?.toLowerCase();
-    return ext ? IMAGE_EXTENSIONS.includes(ext) : false;
+  // Get image content with proper MIME type
+  const getImageContent = (file: FileEntry) => {
+    if (!file.content) return null;
+    
+    const ext = file.name.split('.').pop()?.toLowerCase() || '';
+    if (!IMAGE_EXTENSIONS.includes(ext)) return null;
+    
+    try {
+      if (file.isBase64) {
+        // If it's already marked as base64 and has a MIME type
+        if (file.mimeType) {
+          return `data:${file.mimeType};base64,${file.content}`;
+        }
+        // Fallback to extension-based MIME type
+        return `data:image/${ext};base64,${file.content}`;
+      } else if (typeof file.content === 'string') {
+        // If it's a string but not base64 encoded
+        return `data:image/${ext};base64,${btoa(unescape(encodeURIComponent(file.content)))}`;
+      }
+    } catch (error) {
+      console.error('Error processing image:', file.name, error);
+    }
+    return null;
   };
 
   const renderFileIcon = (name: string) => {
@@ -117,16 +136,41 @@ export function FileList({ files, isExtracting, onDownload, className }: FileLis
               className="border rounded-lg overflow-hidden hover:shadow-md transition-shadow"
             >
               <div className="p-3">
-                {isImageFile(file.name) && file.content && (
-                  <div className="relative aspect-square bg-muted rounded-md mb-2 overflow-hidden">
-                    <Image
-                      src={URL.createObjectURL(new Blob([file.content as BlobPart]))}
-                      alt={file.name}
-                      fill
-                      className="object-contain"
-                    />
-                  </div>
-                )}
+                {(() => {
+                  const imageSrc = getImageContent(file);
+                  if (!imageSrc) {
+                    return (
+                      <div className="relative aspect-square bg-muted rounded-md mb-2 flex items-center justify-center">
+                        <FileText className="h-12 w-12 text-muted-foreground" />
+                      </div>
+                    );
+                  }
+                  
+                  console.log('Rendering image:', file.name, {
+                    type: typeof file.content,
+                    isBase64: file.isBase64,
+                    mimeType: file.mimeType,
+                    size: file.size
+                  });
+                  
+                  return (
+                    <div className="relative aspect-square bg-muted rounded-md mb-2 overflow-hidden">
+                      <Image
+                        src={imageSrc}
+                        alt={file.name}
+                        fill
+                        className="object-contain"
+                        unoptimized={true}
+                        onError={(e) => {
+                          console.error('Error loading image:', file.name, e);
+                          const target = e.target as HTMLImageElement;
+                          target.onerror = null;
+                          target.src = '';
+                        }}
+                      />
+                    </div>
+                  );
+                })()}
                 <div className="flex items-start justify-between">
                   <div className="flex-1 min-w-0">
                     <div className="font-medium truncate">{file.name}</div>
@@ -138,7 +182,7 @@ export function FileList({ files, isExtracting, onDownload, className }: FileLis
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-8 w-8 ml-2 flex-shrink-0"
+                      className="h-8 w-8 ml-2 shrink-0"
                       onClick={() => onDownload(file)}
                       disabled={isExtracting}
                     >

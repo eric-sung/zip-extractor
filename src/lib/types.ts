@@ -4,6 +4,8 @@ export interface FileEntry {
   size?: number;
   isDirectory: boolean;
   content?: ArrayBuffer | string;
+  isBase64?: boolean;
+  mimeType?: string;
   children?: FileEntry[];
 }
 

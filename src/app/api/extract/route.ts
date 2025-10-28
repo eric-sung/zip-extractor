@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { ExtractResult } from '@/lib/types';
 import JSZip from 'jszip';
+import { lookup } from 'mime-types';
 
 // Maximum file size (100MB)
 const MAX_FILE_SIZE = 100 * 1024 * 1024;
@@ -121,22 +122,40 @@ async function extractZip(buffer: Buffer): Promise<any[]> {
     if (zipEntry.dir) continue; // Skip directories
     
     try {
-      // Get file content as text first, fallback to array buffer for binary files
+      // Get file content as base64 for better compatibility
+      const isBinary = !['.txt', '.json', '.js', '.ts', '.html', '.css', '.md'].some(ext => relativePath.endsWith(ext));
       let fileContent: string | ArrayBuffer;
-      try {
-        fileContent = await zipEntry.async('text');
-      } catch (e) {
-        fileContent = await zipEntry.async('arraybuffer');
+      let isBase64 = false;
+      
+      if (isBinary) {
+        // For binary files (like images), use base64
+        const arrayBuffer = await zipEntry.async('arraybuffer');
+        const buffer = Buffer.from(arrayBuffer);
+        fileContent = buffer.toString('base64');
+        isBase64 = true;
+      } else {
+        // For text files, keep as text
+        try {
+          fileContent = await zipEntry.async('text');
+        } catch (e) {
+          // Fallback to base64 if text conversion fails
+          const arrayBuffer = await zipEntry.async('arraybuffer');
+          const buffer = Buffer.from(arrayBuffer);
+          fileContent = buffer.toString('base64');
+          isBase64 = true;
+        }
       }
 
       // Get the file size
-      const fileSize = fileContent instanceof ArrayBuffer ? fileContent.byteLength : Buffer.byteLength(fileContent);
+      const fileSize = await zipEntry.async('arraybuffer').then(buf => buf.byteLength);
       
       files.push({
         name: relativePath.split('/').pop() || 'file',
         path: relativePath,
         size: fileSize,
         content: fileContent,
+        isBase64,
+        mimeType: getMimeType(relativePath),
         lastModified: zipEntry.date || new Date(),
       });
     } catch (error) {
@@ -150,6 +169,13 @@ async function extractZip(buffer: Buffer): Promise<any[]> {
 // RAR extraction is not supported in this demo
 async function extractRar(buffer: Buffer): Promise<any[]> {
   throw new Error('RAR extraction is not supported. Please use ZIP format.');
+}
+
+// Helper function to get MIME type from filename
+function getMimeType(filename: string): string {
+  const ext = filename.split('.').pop()?.toLowerCase() || '';
+  const mimeType = lookup(ext);
+  return mimeType || 'application/octet-stream';
 }
 
 // 7z extraction is not supported in this demo
