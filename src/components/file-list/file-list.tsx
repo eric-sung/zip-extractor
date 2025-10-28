@@ -15,7 +15,7 @@ interface FileListProps {
 }
 
 // Supported image extensions for preview
-const IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'];
+const IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'ico'];
 
 export function FileList({ files, isExtracting, onDownload, className }: FileListProps) {
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
@@ -138,6 +138,8 @@ export function FileList({ files, isExtracting, onDownload, className }: FileLis
               <div className="p-3">
                 {(() => {
                   const imageSrc = getImageContent(file);
+                  const fileExt = file.name.split('.').pop()?.toLowerCase() || '';
+                  
                   if (!imageSrc) {
                     return (
                       <div className="relative aspect-square bg-muted rounded-md mb-2 flex items-center justify-center">
@@ -155,19 +157,34 @@ export function FileList({ files, isExtracting, onDownload, className }: FileLis
                   
                   return (
                     <div className="relative aspect-square bg-muted rounded-md mb-2 overflow-hidden">
-                      <Image
-                        src={imageSrc}
-                        alt={file.name}
-                        fill
-                        className="object-contain"
-                        unoptimized={true}
-                        onError={(e) => {
-                          console.error('Error loading image:', file.name, e);
-                          const target = e.target as HTMLImageElement;
-                          target.onerror = null;
-                          target.src = '';
-                        }}
-                      />
+                      {fileExt === 'ico' ? (
+                        // Special handling for ICO files
+                        <img 
+                          src={imageSrc}
+                          alt={file.name}
+                          className="w-full h-full object-contain"
+                          onError={(e) => {
+                            console.error('Error loading ICO image:', file.name, e);
+                            const target = e.target as HTMLImageElement;
+                            target.onerror = null;
+                            target.src = '';
+                          }}
+                        />
+                      ) : (
+                        <Image
+                          src={imageSrc}
+                          alt={file.name}
+                          fill
+                          className="object-contain"
+                          unoptimized={true}
+                          onError={(e) => {
+                            console.error('Error loading image:', file.name, e);
+                            const target = e.target as HTMLImageElement;
+                            target.onerror = null;
+                            target.src = '';
+                          }}
+                        />
+                      )}
                     </div>
                   );
                 })()}
