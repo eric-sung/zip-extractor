@@ -177,11 +177,10 @@ async function extractZip(buffer: Buffer): Promise<any[]> {
 
 // 7z extraction using node-7z
 async function extract7z(buffer: Buffer): Promise<any[]> {
-  console.log('Starting 7z extraction...');
-  const { extractFull } = await import('node-7z');
-  const tmp = await import('node:fs/promises');
-  const os = await import('node:os');
-  const path = await import('node:path');
+  console.log('Starting 7z extraction with node-7z...');
+  const fs = await import('fs/promises');
+  const os = await import('os');
+  const path = await import('path');
   const { v4: uuidv4 } = await import('uuid');
 
   // Create a temporary directory for extraction
@@ -189,48 +188,49 @@ async function extract7z(buffer: Buffer): Promise<any[]> {
   console.log(`Created temporary directory: ${tempDir}`);
   
   try {
-    await tmp.mkdir(tempDir, { recursive: true });
+    await fs.mkdir(tempDir, { recursive: true });
     console.log('Temporary directory created successfully');
 
     // Save buffer to a temporary file
     const tempFile = path.join(tempDir, 'archive.7z');
     console.log(`Saving buffer to temporary file: ${tempFile}`);
-    await tmp.writeFile(tempFile, buffer);
+    await fs.writeFile(tempFile, buffer);
     console.log('Temporary file saved successfully');
 
-    console.log('Starting 7z extraction process...');
-    const extraction = extractFull(tempFile, tempDir);
+    console.log('Starting 7z extraction...');
     
-    // Add event listeners for progress and errors
-    extraction.on('progress', (progress) => {
-      console.log('Extraction progress:', progress);
-    });
-    
-    // Wait for extraction to complete
+    // Use node-7z to extract the archive
     await new Promise<void>((resolve, reject) => {
-      extraction.on('end', () => resolve());
-      extraction.on('error', (err) => {
-        console.error('Extraction error:', err);
-        reject(err);
+      const extractStream = Seven.extractFull(tempFile, tempDir, {
+        $bin: '7z', // Use system's 7z binary
+        $progress: true
+      });
+      
+      extractStream.on('end', () => {
+        console.log('7z extraction completed successfully');
+        resolve();
+      });
+      
+      extractStream.on('error', (err: Error) => {
+        console.error('Error during 7z extraction:', err);
+        reject(new Error(`7z extraction failed: ${err.message}`));
       });
     });
     
-    console.log('7z extraction completed successfully');
-    
-    // Read all extracted files
+    // Process extracted files
     const files: any[] = [];
     await processDirectory(tempDir, tempDir, files);
     
-    console.log(`Found ${files.length} files after extraction`);
+    console.log(`Extracted ${files.length} files from 7z archive`);
     return files;
   } catch (error) {
-    console.error('7z extraction error:', error);
+    console.error('Error in extract7z:', error);
     throw new Error(`Failed to extract 7z archive: ${error instanceof Error ? error.message : 'Unknown error'}`);
   } finally {
     // Clean up temporary directory
     try {
       console.log('Cleaning up temporary files...');
-      await tmp.rm(tempDir, { recursive: true, force: true });
+      await fs.rm(tempDir, { recursive: true, force: true });
       console.log('Temporary files cleaned up');
     } catch (error) {
       console.error('Error cleaning up temporary files:', error);
