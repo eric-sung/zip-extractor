@@ -13,9 +13,62 @@ export default function Home() {
   const [status, setStatus] = useState<ExtractStatus>('idle');
   const [error, setError] = useState<string | null>(null);
 
-  const handleFilesSelected = useCallback((selectedFiles: File[]) => {
+  const handleFilesSelected = useCallback(async (selectedFiles: File[]) => {
+    if (selectedFiles.length === 0) return;
+    
+    console.log('Handling selected files:', selectedFiles);
     setFiles(selectedFiles);
     setError(null);
+    setExtractedFiles([]);
+    setStatus('extracting');
+
+    try {
+      const formData = new FormData();
+      selectedFiles.forEach((file) => {
+        formData.append('files', file);
+        console.log(`Added file to form data: ${file.name} (${file.size} bytes, ${file.type})`);
+      });
+
+      console.log('Sending extraction request...');
+      const response = await fetch('/api/extract', {
+        method: 'POST',
+        body: formData,
+      });
+
+      console.log('Response status:', response.status);
+      const responseData = await response.json().catch(() => ({}));
+      console.log('Response data:', responseData);
+
+      if (!response.ok) {
+        throw new Error(responseData.error || 'Failed to extract files');
+      }
+
+      if (responseData.success && responseData.results) {
+        // Check if any extractions failed
+        const failedExtractions = responseData.results.filter((r: any) => !r.success);
+        if (failedExtractions.length > 0) {
+          const errorMessages = failedExtractions
+            .map((f: any) => `Failed to extract ${f.originalName}: ${f.error}`)
+            .join('\n');
+          throw new Error(errorMessages);
+        }
+
+        // Combine all extracted files from all archives
+        const allExtractedFiles = responseData.results.flatMap((r: any) => 
+          r.success ? r.files : []
+        );
+        
+        console.log(`Successfully extracted ${allExtractedFiles.length} files`);
+        setExtractedFiles(allExtractedFiles);
+        setStatus('success');
+      } else {
+        throw new Error(responseData.error || 'No extraction results found');
+      }
+    } catch (err) {
+      console.error('Extraction error:', err);
+      setStatus('error');
+      setError(err instanceof Error ? err.message : 'An unknown error occurred');
+    }
   }, []);
 
   const handleExtract = async () => {
@@ -26,6 +79,7 @@ export default function Home() {
 
     setStatus('extracting');
     setError(null);
+    setExtractedFiles([]);
 
     try {
       const formData = new FormData();
@@ -39,7 +93,7 @@ export default function Home() {
       });
 
       if (!response.ok) {
-        const error = await response.json();
+        const error = await response.json().catch(() => ({}));
         throw new Error(error.message || 'Failed to extract files');
       }
 
@@ -128,6 +182,12 @@ export default function Home() {
                 onFilesSelected={handleFilesSelected}
                 isProcessing={status === 'extracting'}
               />
+              {status === 'extracting' && (
+                <div className="mt-4 text-center text-sm text-muted-foreground">
+                  <Loader2 className="h-4 w-4 animate-spin inline-block mr-2" />
+                  正在解压文件...
+                </div>
+              )}
 
               {error && (
                 <div className="mt-4 rounded-md bg-destructive/10 p-4 text-destructive">

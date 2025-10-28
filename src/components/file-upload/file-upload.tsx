@@ -21,19 +21,28 @@ interface FileUploadProps {
 export function FileUpload({ onFilesSelected, isProcessing, className }: FileUploadProps) {
   const [files, setFiles] = useState<FileWithPreview[]>([]);
 
-  const onDrop = useCallback((acceptedFiles: File[]) => {
-    const filesWithPreview = acceptedFiles.map(file => {
-      // Create a new object that includes all File properties
-      const fileWithPreview: FileWithPreview = Object.assign(new File([], file.name, { type: file.type, lastModified: file.lastModified }), {
-        ...file,
+  const onDrop = useCallback(async (acceptedFiles: File[]) => {
+    // Only accept ZIP files for now
+    const zipFiles = acceptedFiles.filter(file => 
+      file.type === 'application/zip' || 
+      file.type === 'application/x-zip-compressed' ||
+      file.name.toLowerCase().endsWith('.zip')
+    );
+
+    if (zipFiles.length === 0) {
+      alert('Please upload a valid ZIP file');
+      return;
+    }
+
+    const filesWithPreview = zipFiles.map(file => {
+      return Object.assign(file, {
         preview: URL.createObjectURL(file),
         status: 'uploading' as const,
-      });
-      return fileWithPreview;
+      }) as FileWithPreview;
     });
     
-    setFiles(prevFiles => [...prevFiles, ...filesWithPreview]);
-    onFilesSelected(acceptedFiles);
+    setFiles(filesWithPreview);
+    onFilesSelected(zipFiles);
   }, [onFilesSelected]);
 
   const removeFile = (index: number) => {
@@ -43,6 +52,8 @@ export function FileUpload({ onFilesSelected, isProcessing, className }: FileUpl
       if (removedFile.preview) {
         URL.revokeObjectURL(removedFile.preview);
       }
+      // Update parent component with remaining files
+      onFilesSelected(newFiles);
       return newFiles;
     });
   };

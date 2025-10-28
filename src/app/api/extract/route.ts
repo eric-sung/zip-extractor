@@ -11,13 +11,15 @@ const ALLOWED_TYPES = [
   'application/x-zip-compressed',
   'application/x-rar-compressed',
   'application/x-7z-compressed',
-  'application/octet-stream', // For some RAR files
+  'application/octet-stream',
 ];
 
 export async function POST(request: Request) {
+  console.log('Extract request received');
   try {
     const formData = await request.formData();
     const files = formData.getAll('files') as File[];
+    console.log(`Received ${files.length} files`);
 
     // Validate files
     if (!files || files.length === 0) {
@@ -29,16 +31,23 @@ export async function POST(request: Request) {
 
     // Check file size and type
     for (const file of files) {
+      console.log(`Processing file: ${file.name}, type: ${file.type}, size: ${file.size} bytes`);
+      
       if (file.size > MAX_FILE_SIZE) {
+        const error = `File ${file.name} is too large (max 100MB)`;
+        console.error(error);
         return NextResponse.json(
-          { success: false, error: `File ${file.name} is too large (max 100MB)` },
+          { success: false, error },
           { status: 400 }
         );
       }
 
-      if (!ALLOWED_TYPES.includes(file.type) && !file.name.match(/\.(zip|rar|7z)$/i)) {
+      const fileExt = file.name.split('.').pop()?.toLowerCase();
+      if (!ALLOWED_TYPES.includes(file.type) && !fileExt?.match(/^(zip|rar|7z)$/)) {
+        const error = `Unsupported file type: ${file.name} (type: ${file.type})`;
+        console.error(error);
         return NextResponse.json(
-          { success: false, error: `Unsupported file type: ${file.name}` },
+          { success: false, error },
           { status: 400 }
         );
       }
@@ -49,18 +58,26 @@ export async function POST(request: Request) {
     
     for (const file of files) {
       try {
+        console.log(`Starting extraction of ${file.name}`);
         const fileBuffer = Buffer.from(await file.arrayBuffer());
+        console.log(`File buffer size: ${fileBuffer.length} bytes`);
+        
         const extractedFiles = await extractArchive(fileBuffer, file.name);
+        console.log(`Successfully extracted ${extractedFiles.length} files from ${file.name}`);
+        
         results.push({
           success: true,
           files: extractedFiles,
           originalName: file.name,
         });
       } catch (error) {
+        const errorMsg = error instanceof Error ? error.message : 'Unknown error';
+        console.error(`Error extracting ${file.name}:`, errorMsg, error);
+        
         results.push({
           success: false,
           originalName: file.name,
-          error: error instanceof Error ? error.message : 'Failed to extract file',
+          error: errorMsg,
         });
       }
     }
@@ -97,52 +114,45 @@ async function extractArchive(buffer: Buffer, filename: string): Promise<any[]> 
 async function extractZip(buffer: Buffer): Promise<any[]> {
   const zip = new JSZip();
   const content = await zip.loadAsync(buffer);
-  
   const files: any[] = [];
-  
+
   // Process each file in the zip
-  for (const [relativePath, file] of Object.entries(content.files)) {
-    if (file.dir) continue; // Skip directories
+  for (const [relativePath, zipEntry] of Object.entries(content.files)) {
+    if (zipEntry.dir) continue; // Skip directories
     
-    const fileContent = await file.async('arraybuffer');
-    
-    // Get file size from the array buffer
-    const fileSize = fileContent.byteLength;
-    
-    files.push({
-      name: file.name.split('/').pop() || 'unnamed',
-      path: relativePath,
-      size: fileSize,
-      isDirectory: false,
-      content: fileContent,
-    });
+    try {
+      // Get file content as text first, fallback to array buffer for binary files
+      let fileContent: string | ArrayBuffer;
+      try {
+        fileContent = await zipEntry.async('text');
+      } catch (e) {
+        fileContent = await zipEntry.async('arraybuffer');
+      }
+
+      // Get the file size
+      const fileSize = fileContent instanceof ArrayBuffer ? fileContent.byteLength : Buffer.byteLength(fileContent);
+      
+      files.push({
+        name: relativePath.split('/').pop() || 'file',
+        path: relativePath,
+        size: fileSize,
+        content: fileContent,
+        lastModified: zipEntry.date || new Date(),
+      });
+    } catch (error) {
+      console.error(`Error processing file ${relativePath}:`, error);
+      // Continue with next file even if one fails
+    }
   }
-  
   return files;
 }
 
-// Placeholder for RAR extraction
+// RAR extraction is not supported in this demo
 async function extractRar(buffer: Buffer): Promise<any[]> {
-  // In a real app, you would use a RAR extraction library
-  // This is a simplified example
-  return [{
-    name: 'example.txt',
-    path: 'example.txt',
-    size: 0,
-    isDirectory: false,
-    content: 'This is a placeholder for RAR extraction. In a real app, this would contain the actual file content.'
-  }];
+  throw new Error('RAR extraction is not supported. Please use ZIP format.');
 }
 
-// Placeholder for 7z extraction
+// 7z extraction is not supported in this demo
 async function extract7z(buffer: Buffer): Promise<any[]> {
-  // In a real app, you would use a 7z extraction library
-  // This is a simplified example
-  return [{
-    name: 'example.txt',
-    path: 'example.txt',
-    size: 0,
-    isDirectory: false,
-    content: 'This is a placeholder for 7z extraction. In a real app, this would contain the actual file content.'
-  }];
+  throw new Error('7z extraction is not supported. Please use ZIP format.');
 }
