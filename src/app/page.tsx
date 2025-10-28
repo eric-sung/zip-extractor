@@ -1,211 +1,91 @@
 'use client';
 
-import { useState, useCallback } from 'react';
-import { FileArchive, Download, Loader2 } from 'lucide-react';
+import { FileArchive, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { FileUpload } from '@/components/file-upload/file-upload';
-import { FileList } from '@/components/file-list/file-list';
-import { FileEntry, ExtractStatus } from '@/lib/types';
+import Link from 'next/link';
 
 export default function Home() {
-  const [files, setFiles] = useState<File[]>([]);
-  const [extractedFiles, setExtractedFiles] = useState<FileEntry[]>([]);
-  const [status, setStatus] = useState<ExtractStatus>('idle');
-  const [error, setError] = useState<string | null>(null);
-
-  const handleFilesSelected = useCallback(async (selectedFiles: File[]) => {
-    if (selectedFiles.length === 0) return;
-    
-    console.log('Handling selected files:', selectedFiles);
-    setFiles(selectedFiles);
-    setError(null);
-    setExtractedFiles([]);
-    setStatus('extracting');
-
-    try {
-      const formData = new FormData();
-      selectedFiles.forEach((file) => {
-        formData.append('files', file);
-        console.log(`Added file to form data: ${file.name} (${file.size} bytes, ${file.type})`);
-      });
-
-      console.log('Sending extraction request...');
-      const response = await fetch('/api/extract', {
-        method: 'POST',
-        body: formData,
-      });
-
-      console.log('Response status:', response.status);
-      const responseData = await response.json().catch(() => ({}));
-      console.log('Response data:', responseData);
-
-      if (!response.ok) {
-        throw new Error(responseData.error || 'Failed to extract files');
-      }
-
-      if (responseData.success && responseData.results) {
-        // Check if any extractions failed
-        const failedExtractions = responseData.results.filter((r: any) => !r.success);
-        if (failedExtractions.length > 0) {
-          const errorMessages = failedExtractions
-            .map((f: any) => `Failed to extract ${f.originalName}: ${f.error}`)
-            .join('\n');
-          throw new Error(errorMessages);
-        }
-
-        // Combine all extracted files from all archives
-        const allExtractedFiles = responseData.results.flatMap((r: any) => 
-          r.success ? r.files : []
-        );
-        
-        console.log(`Successfully extracted ${allExtractedFiles.length} files`);
-        setExtractedFiles(allExtractedFiles);
-        setStatus('success');
-      } else {
-        throw new Error(responseData.error || 'No extraction results found');
-      }
-    } catch (err) {
-      console.error('Extraction error:', err);
-      setStatus('error');
-      setError(err instanceof Error ? err.message : 'An unknown error occurred');
-    }
-  }, []);
-
-  const handleExtract = async () => {
-    if (files.length === 0) {
-      setError('Please select at least one file to extract');
-      return;
-    }
-
-    setStatus('extracting');
-    setError(null);
-    setExtractedFiles([]);
-
-    try {
-      const formData = new FormData();
-      files.forEach((file) => {
-        formData.append('files', file);
-      });
-
-      const response = await fetch('/api/extract', {
-        method: 'POST',
-        body: formData,
-      });
-
-      if (!response.ok) {
-        const error = await response.json().catch(() => ({}));
-        throw new Error(error.message || 'Failed to extract files');
-      }
-
-      const result = await response.json();
-      if (result.success && result.files) {
-        setExtractedFiles(result.files);
-        setStatus('success');
-      } else {
-        throw new Error(result.error || 'Failed to extract files');
-      }
-    } catch (err) {
-      setStatus('error');
-      setError(err instanceof Error ? err.message : 'An unknown error occurred');
-    }
-  };
-
-  const handleDownload = async (file: FileEntry) => {
-    if (!file.content) return;
-
-    try {
-      let blob: Blob;
-      
-      if (file.content instanceof ArrayBuffer) {
-        blob = new Blob([file.content]);
-      } else {
-        blob = new Blob([file.content], { type: 'text/plain' });
-      }
-
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = file.name;
-      document.body.appendChild(a);
-      a.click();
-      window.URL.revokeObjectURL(url);
-      a.remove();
-    } catch (err) {
-      setError('Failed to download file');
-    }
-  };
-
   return (
     <div className="min-h-screen bg-background font-sans antialiased">
-      <main className="container mx-auto px-4 py-8 md:py-12">
-        <div className="mx-auto max-w-4xl">
-          <div className="mb-8 text-center">
-            <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
-              Online Archive Extractor
-            </h1>
-            <p className="mt-2 text-muted-foreground">
-              Extract files from ZIP, RAR, and 7Z archives in your browser
-            </p>
+      <main className="container mx-auto px-4 py-12 md:py-24">
+        <div className="mx-auto max-w-4xl text-center">
+          <div className="inline-flex items-center justify-center px-4 py-2 rounded-full bg-primary/10 text-primary text-sm font-medium mb-6">
+            <FileArchive className="h-4 w-4 mr-2" />
+            Fast, Secure & Easy to Use
           </div>
-
-          <div className="space-y-8">
-            <div className="rounded-lg border bg-card p-6 shadow-sm">
-              <div className="mb-4 flex items-center justify-between">
-                <div>
-                  <h2 className="text-xl font-semibold">Upload Archive</h2>
-                  <p className="text-sm text-muted-foreground">
-                    Select or drop your archive files here
-                  </p>
-                </div>
-                {files.length > 0 && (
-                  <Button
-                    onClick={handleExtract}
-                    disabled={status === 'extracting'}
-                    className="gap-2"
-                  >
-                    {status === 'extracting' ? (
-                      <>
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                        Extracting...
-                      </>
-                    ) : (
-                      <>
-                        <FileArchive className="h-4 w-4" />
-                        Extract Files
-                      </>
-                    )}
-                  </Button>
-                )}
-              </div>
-
-              <FileUpload
-                onFilesSelected={handleFilesSelected}
-                isProcessing={status === 'extracting'}
-              />
-              {status === 'extracting' && (
-                <div className="mt-4 text-center text-sm text-muted-foreground">
-                  <Loader2 className="h-4 w-4 animate-spin inline-block mr-2" />
-                  正在解压文件...
-                </div>
-              )}
-
-              {error && (
-                <div className="mt-4 rounded-md bg-destructive/10 p-4 text-destructive">
-                  <p>{error}</p>
-                </div>
-              )}
-            </div>
-
-            {status !== 'idle' && (
-              <div className="rounded-lg border bg-card p-6 shadow-sm">
-                <FileList
-                  files={extractedFiles}
-                  isExtracting={status === 'extracting'}
-                  onDownload={handleDownload}
-                />
-              </div>
-            )}
+          
+          <h1 className="text-4xl font-bold tracking-tight sm:text-5xl md:text-6xl mb-6">
+            Extract Archive Files in Seconds
+          </h1>
+          
+          <p className="text-xl text-muted-foreground max-w-3xl mx-auto mb-10">
+            Free online tool to extract ZIP, RAR, and 7Z archives. No installation required, works directly in your browser.
+          </p>
+          
+          <div className="flex flex-col sm:flex-row justify-center gap-4">
+            <Button size="lg" asChild className="gap-2">
+              <Link href="/extract">
+                Extract Files Now
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </Button>
+            <Button variant="outline" size="lg" asChild>
+              <Link href="#features">
+                Learn More
+              </Link>
+            </Button>
           </div>
+        </div>
+
+        <div id="features" className="mt-24 max-w-6xl mx-auto">
+          <h2 className="text-3xl font-bold text-center mb-12">Why Choose Our Archive Extractor?</h2>
+          
+          <div className="grid md:grid-cols-3 gap-8">
+            {[
+              {
+                title: 'Easy to Use',
+                description: 'Simple drag-and-drop interface makes extracting files a breeze. No technical skills required.'
+              },
+              {
+                title: 'Fast Processing',
+                description: 'Extract files quickly with our optimized processing engine. No waiting in queues.'
+              },
+              {
+                title: 'Secure & Private',
+                description: 'Your files are processed in your browser and never uploaded to any server.'
+              },
+              {
+                title: 'Multiple Formats',
+                description: 'Supports all major archive formats including ZIP, RAR, and 7Z files.'
+              },
+              {
+                title: 'No Installation',
+                description: 'Works directly in your browser. No need to install any software.'
+              },
+              {
+                title: 'Free Forever',
+                description: 'Completely free to use with no hidden fees or limitations.'
+              }
+            ].map((feature, index) => (
+              <div key={index} className="bg-card p-6 rounded-lg border shadow-sm hover:shadow-md transition-shadow">
+                <h3 className="text-lg font-semibold mb-2">{feature.title}</h3>
+                <p className="text-muted-foreground">{feature.description}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="mt-24 text-center">
+          <h2 className="text-3xl font-bold mb-6">Ready to extract your files?</h2>
+          <p className="text-xl text-muted-foreground mb-8 max-w-2xl mx-auto">
+            Get started now and extract your archive files in just a few clicks.
+          </p>
+          <Button size="lg" asChild className="gap-2">
+            <Link href="/extract">
+              Start Extracting
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </Button>
         </div>
       </main>
     </div>
