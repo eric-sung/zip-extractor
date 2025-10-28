@@ -120,7 +120,7 @@ export default function HowItWorksPage() {
         <h2 className="text-2xl font-semibold mb-4">Ready to Extract Your Files?</h2>
         <p className="text-muted-foreground mb-6">Try our ZIP extractor now. It's fast, secure, and free!</p>
         <Link 
-          href="/" 
+          href="/extract" 
           className="inline-flex items-center justify-center rounded-md bg-primary px-6 py-3 text-sm font-medium text-primary-foreground shadow transition-colors hover:bg-primary/90"
         >
           Extract Files Now
