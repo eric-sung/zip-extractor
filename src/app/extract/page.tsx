@@ -16,6 +16,10 @@ export default function ExtractPage() {
 
   const handleFilesSelected = useCallback((selectedFiles: File[]) => {
     console.log('Handling selected files:', selectedFiles);
+    if (selectedFiles.length === 0) {
+      console.log('No files selected');
+      return;
+    }
     setFiles(selectedFiles);
     setError(null);
     
