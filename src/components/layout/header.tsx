@@ -25,9 +25,9 @@ export function Header() {
         <nav className="hidden md:flex items-center space-x-8">
           {[
             { name: 'Home', href: '/' },
-            { name: 'Features', href: '#features' },
-            { name: 'How It Works', href: '#how-it-works' },
-            { name: 'About', href: '#about' },
+            { name: 'Features', href: '/features' },
+            { name: 'How it works', href: '/how-it-works' },
+            { name: 'About', href: '/about' },
           ].map((item, index) => (
             <motion.div
               key={item.name}
