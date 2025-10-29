@@ -267,42 +267,44 @@ async function extractRar(buffer: Buffer): Promise<any[]> {
     const wasmBinary = await (await fetch('https://unpkg.com/node-unrar-js@2.0.0/esm/js/unrar.wasm')).arrayBuffer();
     
     // Convert buffer to Uint8Array and pass it with the wasm binary
-    const uint8Array = new Uint8Array(buffer);
+    const uint8Array = Uint8Array.from(buffer).buffer;
     const extractor = await nodeUnrar.createExtractorFromData({
       data: uint8Array,
       wasmBinary: wasmBinary
     });
     
     const files: any[] = [];
-    const { files: extractedFiles } = extractor.extract({ files: ['*'] });
-    console.log('Extracted files:', extractedFiles);
+
+    const extracted = extractor.extract();
+    // extracted.arcHeader  : archive header
+    const extractFiles = [...extracted.files]; //load the files
     // Process extracted files
-    for (const file of extractedFiles) {
+    for (const file of extractFiles) {
       // if (!file.extract) continue;
       
-      const filePath = path.join(tempDir, file.name);
+      const filePath = path.join(tempDir, file.fileHeader.name);
       const dirPath = path.dirname(filePath);
       
       // Create directory if it doesn't exist
       await fs.mkdir(dirPath, { recursive: true });
       
       // Write file content
-      const fileData = file.extract();
+      const fileData = file.extraction;
       await fs.writeFile(filePath, Buffer.from(fileData));
       
       // Get file stats
       const stats = await fs.stat(filePath);
       
       files.push({
-        name: path.basename(file.name),
+        name: path.basename(file.fileHeader.name),
         path: filePath,
         size: stats.size,
         type: 'file',
-        mime: getMimeType(file.name) || 'application/octet-stream',
-        isText: isTextFile(file.name)
+        mime: getMimeType(file.fileHeader.name) || 'application/octet-stream',
+        isText: isTextFile(file.fileHeader.name)
       });
       
-      console.log(`Extracted: ${file.name}`);
+      console.log(`Extracted: ${file.fileHeader.name}`);
     }
     
     console.log(`Extracted ${files.length} files from RAR archive`);
