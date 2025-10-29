@@ -307,8 +307,9 @@ async function extractRar(buffer: Buffer): Promise<any[]> {
         path: file.fileHeader.name,
         size: stats.size,
         type: 'file',
-        // content: fileContent,
-        mime: getMimeType(file.fileHeader.name) || 'application/octet-stream',
+        isBase64:true,
+        content: fileContent,
+        mimeType: getMimeType(file.fileHeader.name) || 'application/octet-stream',
         isText: isTextFile(file.fileHeader.name)
       });
       
