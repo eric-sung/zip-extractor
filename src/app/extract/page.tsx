@@ -103,10 +103,23 @@ export default function ExtractPage() {
     try {
       let blob: Blob;
       
-      if (file.content instanceof ArrayBuffer) {
-        blob = new Blob([file.content]);
+      if (file.isBase64 && typeof file.content === 'string') {
+        // 处理 base64 编码的内容
+        const byteCharacters = atob(file.content);
+        const byteNumbers = new Array(byteCharacters.length);
+        for (let i = 0; i < byteCharacters.length; i++) {
+          byteNumbers[i] = byteCharacters.charCodeAt(i);
+        }
+        const byteArray = new Uint8Array(byteNumbers);
+        blob = new Blob([byteArray], { type: file.mimeType || 'application/octet-stream' });
+      } else if (file.content instanceof ArrayBuffer) {
+        // 处理 ArrayBuffer
+        blob = new Blob([file.content], { type: file.mimeType || 'application/octet-stream' });
+      } else if (typeof file.content === 'string') {
+        // 处理普通文本
+        blob = new Blob([file.content], { type: file.mimeType || 'text/plain' });
       } else {
-        blob = new Blob([file.content], { type: 'text/plain' });
+        throw new Error('Unsupported file content type');
       }
 
       const url = window.URL.createObjectURL(blob);
