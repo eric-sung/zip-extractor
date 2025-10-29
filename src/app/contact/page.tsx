@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Mail, MapPin, Phone, Send, CheckCircle } from 'lucide-react';
+import { Mail, Send, CheckCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 export default function ContactPage() {
@@ -66,47 +66,19 @@ export default function ContactPage() {
           </p>
         </div>
 
-        <div className="grid md:grid-cols-2 gap-12">
-          <div>
-            <h2 className="text-2xl font-semibold mb-6">Contact Information</h2>
-            
-            <div className="space-y-6">
-              <div className="flex items-start gap-4">
-                <div className="p-2 bg-primary/10 rounded-full">
-                  <Mail className="h-5 w-5 text-primary" />
-                </div>
-                <div>
-                  <h3 className="font-medium">Email Us</h3>
-                  <p className="text-muted-foreground">support@zipextractor.com</p>
-                </div>
+        <div className="max-w-2xl mx-auto">
+          <div className="bg-card p-8 rounded-lg shadow-sm border mb-8">
+            <div className="flex items-center justify-center gap-4 mb-8">
+              <div className="p-3 bg-primary/10 rounded-full">
+                <Mail className="h-6 w-6 text-primary" />
               </div>
-
-              <div className="flex items-start gap-4">
-                <div className="p-2 bg-primary/10 rounded-full">
-                  <Phone className="h-5 w-5 text-primary" />
-                </div>
-                <div>
-                  <h3 className="font-medium">Call Us</h3>
-                  <p className="text-muted-foreground">+1 (555) 123-4567</p>
-                  <p className="text-sm text-muted-foreground">Monday - Friday, 9am - 5pm EST</p>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-4">
-                <div className="p-2 bg-primary/10 rounded-full">
-                  <MapPin className="h-5 w-5 text-primary" />
-                </div>
-                <div>
-                  <h3 className="font-medium">Visit Us</h3>
-                  <p className="text-muted-foreground">123 Tech Street</p>
-                  <p className="text-muted-foreground">San Francisco, CA 94107</p>
-                </div>
+              <div className="text-center">
+                <h2 className="text-2xl font-semibold">Email Us</h2>
+                <p className="text-muted-foreground">support@redpencil.app</p>
               </div>
             </div>
-          </div>
 
-          <div className="bg-card p-6 rounded-lg border">
-            <h2 className="text-2xl font-semibold mb-6">Send Us a Message</h2>
+            <h2 className="text-2xl font-semibold mb-6 text-center">Send us a Message</h2>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
                 <label htmlFor="name" className="block text-sm font-medium mb-1">
