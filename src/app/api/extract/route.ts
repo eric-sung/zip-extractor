@@ -278,6 +278,7 @@ async function extractRar(buffer: Buffer): Promise<any[]> {
     const extracted = extractor.extract();
     // extracted.arcHeader  : archive header
     const extractFiles = [...extracted.files]; //load the files
+    console.log('Extracted files:', extractFiles);
     // Process extracted files
     for (const file of extractFiles) {
       // if (!file.extract) continue;
@@ -290,16 +291,23 @@ async function extractRar(buffer: Buffer): Promise<any[]> {
       
       // Write file content
       const fileData = file.extraction;
+      if (!fileData) {
+        console.warn(`Skipping file ${file.fileHeader.name}: No extraction data available`);
+        continue;
+      }
       await fs.writeFile(filePath, Buffer.from(fileData));
       
       // Get file stats
       const stats = await fs.stat(filePath);
+
+      const fileContent = Buffer.from(fileData).toString('base64');
       
       files.push({
         name: path.basename(file.fileHeader.name),
-        path: filePath,
+        path: file.fileHeader.name,
         size: stats.size,
         type: 'file',
+        // content: fileContent,
         mime: getMimeType(file.fileHeader.name) || 'application/octet-stream',
         isText: isTextFile(file.fileHeader.name)
       });
