@@ -177,11 +177,11 @@ export function FileUpload({ onFilesSelected, isProcessing, className }: FileUpl
                   <FileArchive className="h-5 w-5 text-muted-foreground" />
                   <div className="text-sm">
                     <p className="font-medium">{file.name}</p>
-                    <p className="text-xs text-muted-foreground">
+                    {/* <p className="text-xs text-muted-foreground">
                       {file.status === 'uploading' && 'Uploading...'}
                       {file.status === 'done' && 'Ready to extract'}
                       {file.status === 'error' && file.error}
-                    </p>
+                    </p> */}
                   </div>
                 </div>
                 <Button
