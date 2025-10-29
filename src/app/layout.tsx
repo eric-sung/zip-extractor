@@ -13,13 +13,13 @@ const jakartaSans = Plus_Jakarta_Sans({
 });
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://yourdomain.com';
-const SITE_NAME = 'Zip Extractor';
-const SITE_DESCRIPTION = 'Extract, view, and manage ZIP, RAR, and 7Z files online for free. No installation required - extract your archives directly in the browser.';
-const KEYWORDS = 'zip extractor, unzip online, rar extractor, 7z extractor, extract files online, zip file opener, unzip tool, online archive extractor';
+const SITE_NAME = 'RedPencil';
+const SITE_DESCRIPTION = 'RedPencil - Your online file extraction tool. Extract, view, and manage ZIP, RAR, and 7Z files for free. No installation required - extract your archives directly in the browser.';
+const KEYWORDS = 'redpencil, zip extractor, unzip online, rar extractor, 7z extractor, extract files online, zip file opener, unzip tool, online archive extractor';
 
 export const metadata: Metadata = {
   title: {
-    default: 'Zip Extractor - Extract and View Archive Files Online',
+    default: 'RedPencil - Extract and View Archive Files Online',
     template: `%s | ${SITE_NAME}`,
   },
   description: SITE_DESCRIPTION,

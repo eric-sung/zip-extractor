@@ -1,6 +1,7 @@
 {
-    "name": "",
-    "short_name": "",
+    "name": "RedPencil",
+    "short_name": "RedPencil",
+    "description": "Extract and manage your archive files online with RedPencil",
     "icons": [
        {
           "src": "/android-chrome-192x192.png",
