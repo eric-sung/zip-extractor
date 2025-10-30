@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { motion } from 'framer-motion';
-import { FileArchive, ChevronDown, FileImage, FileArchive as FileArchiveIcon, FileText } from 'lucide-react';
+import { FileArchive, ChevronDown, FileImage, FileArchive as FileArchiveIcon, FileText, BookOpen } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 
@@ -54,6 +54,16 @@ export function Header() {
                     { name: 'PDF to Word', href: '/tools/pdf-to-word' },
                     { name: 'PDF to JPG', href: '/tools/pdf-to-jpg' },
                     { name: 'Merge PDF', href: '/tools/merge-pdf' },
+                  ]
+                },
+                { 
+                  name: 'Word Tools', 
+                  icon: <BookOpen className="h-4 w-4 mr-2" />,
+                  items: [
+                    { name: 'Wordle Solver', href: '/tools/wordle-solver' },
+                    { name: 'Anagram Solver', href: '/tools/anagram-solver' },
+                    { name: 'Word Finder', href: '/tools/word-finder' },
+                    { name: 'Crossword Helper', href: '/tools/crossword-helper' },
                   ]
                 },
               ]
