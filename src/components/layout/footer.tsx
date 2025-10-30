@@ -10,7 +10,7 @@ export function Footer() {
           <div className="mb-4 md:mb-0">
             <div className="flex items-center space-x-2">
               <p className="text-sm text-muted-foreground">
-                © {currentYear} <span className="font-medium text-foreground">RedPencil</span>. All rights reserved.
+                © {currentYear} <span className="font-medium text-foreground">RedPencilBox</span>. All rights reserved.
               </p>
             </div>
           </div>

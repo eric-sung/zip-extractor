@@ -74,7 +74,7 @@ export default function ContactPage() {
               </div>
               <div className="text-center">
                 <h2 className="text-2xl font-semibold">Email Us</h2>
-                <p className="text-muted-foreground">support@redpencil.app</p>
+                <p className="text-muted-foreground">support@redpencilbox.app</p>
               </div>
             </div>
 
