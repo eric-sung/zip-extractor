@@ -14,7 +14,7 @@ export default function TermsOfServicePage() {
       <div className="prose prose-slate max-w-none">
         <section className="mb-8">
           <p className="mb-6">
-            Welcome to Zip Extractor. By accessing or using our service, you agree to be bound by these Terms of Service. Please read them carefully before using our service.
+            Welcome to Red Pencil Box. By accessing or using our service, you agree to be bound by these Terms of Service. Please read them carefully before using our service.
           </p>
         </section>
 
@@ -41,14 +41,14 @@ export default function TermsOfServicePage() {
         <section className="mb-8">
           <h2 className="text-2xl font-semibold mb-4">3. Intellectual Property</h2>
           <p className="mb-4">
-            The service and its original content, features, and functionality are owned by Zip Extractor and are protected by international copyright, trademark, and other intellectual property laws.
+            The service and its original content, features, and functionality are owned by Red Pencil Box and are protected by international copyright, trademark, and other intellectual property laws.
           </p>
         </section>
 
         <section className="mb-8">
           <h2 className="text-2xl font-semibold mb-4">4. Limitation of Liability</h2>
           <p className="mb-4">
-            In no event shall Zip Extractor be liable for any indirect, incidental, special, consequential, or punitive damages, including without limitation, loss of profits, data, use, or other intangible losses, resulting from:
+            In no event shall Red Pencil Box be liable for any indirect, incidental, special, consequential, or punitive damages, including without limitation, loss of profits, data, use, or other intangible losses, resulting from:
           </p>
           <ul className="list-disc pl-6 space-y-2 mb-6">
             <li>Your access to or use of or inability to access or use the service</li>

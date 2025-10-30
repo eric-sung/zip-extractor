@@ -23,10 +23,10 @@ export default function AboutPage() {
   return (
     <div className="container py-12 space-y-16">
       <section className="text-center max-w-3xl mx-auto">
-        <h1 className="text-4xl font-bold mb-6">About Zip Extractor</h1>
+        <h1 className="text-4xl font-bold mb-6">About Red Pencil Box</h1>
         <p className="text-lg text-muted-foreground mb-8">
           We're on a mission to simplify file extraction and management for users worldwide. 
-          Our web-based ZIP extractor makes it easy to access your files anytime, anywhere, 
+          Our web-based Red Pencil Box makes it easy to access your files anytime, anywhere, 
           without the need for additional software.
         </p>
         <div className="flex flex-wrap justify-center gap-4">

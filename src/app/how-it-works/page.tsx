@@ -71,7 +71,7 @@ export default function HowItWorksPage() {
 
       {/* Features */}
       <div className="max-w-4xl mx-auto mb-20">
-        <h2 className="text-3xl font-bold text-center mb-12">Why Choose Our ZIP Extractor</h2>
+        <h2 className="text-3xl font-bold text-center mb-12">Why Choose Our Red Pencil Box</h2>
         <div className="grid md:grid-cols-3 gap-8">
           {features.map((feature, index) => (
             <div key={index} className="text-center">
