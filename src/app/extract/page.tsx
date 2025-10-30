@@ -24,6 +24,7 @@ export default function ExtractPage() {
       console.log('No files selected');
       return;
     }
+    setError(null);
     setFiles(selectedFiles);
     
     if (selectedFiles.length === 0) {
